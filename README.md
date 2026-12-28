@@ -45,7 +45,7 @@ and request id. Never cookies, headers, parameters, bodies, the query string or 
 
 - **Messages** can hold personal data, so they stay out unless you pass `messages: true` to `setup`.
 - **Route:** pass the pattern, such as `route: "/posts/:id"`, never the path. Road will have it as
-  `req.route_pattern` in the release after 0.16.1.
+  `req.route_pattern` in the release after 0.16.2.
 - **Files outside the app** are cut to their name.
 
 ## Options
