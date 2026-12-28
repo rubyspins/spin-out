@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 # The app side of e2e/run.rb: client DSN SPOOL capture COUNT | deliver
 require "spin_out"
 
