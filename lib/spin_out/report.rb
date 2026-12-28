@@ -10,7 +10,6 @@ module SpinOut
     CAUSES = 5
     TEXT = 200
     MESSAGE = 1000
-    FRAME = /\A(.+?)(?::(\d+))?(?::in [`'](.*)')?\z/ # a native frame can lack the line
 
     # Where the error happened: the HTTP method, the route pattern and the request id.
     Place = Struct.new(:verb, :route, :request_id) do
@@ -42,7 +41,7 @@ module SpinOut
     end
 
     # Oldest call first, as Sentry wants. A path outside the app is cut to its file name.
-    def frames(backtrace) = backtrace.first(FRAMES).reverse.filter_map { |line| frame(line) }
+    def frames(backtrace) = backtrace.first(FRAMES).reverse.map { |line| frame(line) }
 
     private
 
@@ -74,14 +73,19 @@ module SpinOut
 
     def lines(error) = error.backtrace || []
 
-    def frame(line)
-      match = FRAME.match(line.scrub("?"))
-      return nil if match.nil?
-
-      path = local(match[1].to_s)
-      frame = { "filename" => clip(path.empty? ? File.basename(match[1].to_s) : path), "function" => clip(match[3].to_s),
-                "in_app" => !path.empty? && !path.start_with?("vendor/") }
-      frame["lineno"] = match[2].to_i if match[2]
+    # "PATH:LINE:in 'NAME'". A native frame can lack the line.
+    def frame(text)
+      place, _, name = text.scrub("?").partition(":in ")
+      path, _, line = place.rpartition(":")
+      unless line.match?(/\A\d+\z/)
+        path = place
+        line = ""
+      end
+      ours = local(path)
+      frame = { "filename" => clip(ours.empty? ? File.basename(path) : ours),
+                "function" => clip(name.delete_prefix("`").delete_prefix("'").delete_suffix("'")),
+                "in_app" => !ours.empty? && !ours.start_with?("vendor/") }
+      frame["lineno"] = line.to_i unless line.empty?
       frame
     end
 
