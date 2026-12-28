@@ -1,9 +1,49 @@
-version=0.1.0
-init_count=1
-ascii=RUBY!
-trimmed=SPINEL!
-unicode=ルビー RUBY!
-tags=ruby · ルビー · native
-empty_tags=
-blank_error=name must not be blank
-nil_error=name must be a non-empty String
+version=0.1.0 init_count=1
+https://sentry.example/api/42/envelope/
+https://example.com:8443/errors/api/7/envelope/
+key
+the DSN is not a URL
+the DSN is not a URL
+the DSN needs a public key and a project
+the DSN needs a public key and a project
+the DSN needs a public key and a project
+the DSN is not a URL
+off setup=false capture=false deliver=0
+{"filename":"secret.rb","function":"","in_app":false,"lineno":1}
+{"filename":"<internal:kernel>","function":"Kernel#loop","in_app":false,"lineno":18}
+{"filename":"main.rb","function":"<main>","in_app":true}
+{"filename":"vendor/v.rb","function":"V.d","in_app":false,"lineno":5}
+{"filename":"road.rb","function":"Road#c","in_app":false,"lineno":9}
+{"filename":"lib/a.rb","function":"A#b","in_app":true,"lineno":3}
+50
+{"event_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","platform":"ruby","level":"error","environment":"test","sdk":{"name":"spin.ruby","version":"0.1.0"},"tags":{"method":"GET","request_id":"r?1"},"exception":{"values":[{"type":"RuntimeError","mechanism":{"type":"generic","handled":false}}]},"release":"app@1","extra":{"reports_dropped":3},"transaction":"/posts/:id","fingerprint":["RuntimeError","GET","/posts/:id"]}
+1000
+KeyError: first, ArgumentError: second
+allowed=5 dropped=9995
+next minute=true other=true
+kinds=205
+pause 200 "" "": 0
+pause 429 "" "": 60
+pause 429 "7" "": 7
+pause 429 "Wed, 21 Oct 2026 07:28:00 GMT" "": 60
+pause 503 "9" "": 9
+pause 200 "" "60:error;default:org": 60
+pause 200 "" "60:transaction:key, 30::org": 30
+pause 429 "" "60:transaction:key": 60
+pause 429 "999999" "": 86400
+mode=700
+written=true big=false
+read=true mode=600
+corrupt=""
+waiting=1 left=2
+full=100
+paused=true later=false
+free although a forked process has the lock file open
+on=true
+5
+Later reports=0
+ArgumentError reports=1
+nil route=true
+same=5 dropped=15
+made-up methods=5
+leaks=0
