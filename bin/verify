@@ -221,15 +221,10 @@ def consumer_script(require_spelling, const_name)
   <<~RUBY
     require "#{require_spelling}"
     puts "version=\#{#{const_name}::VERSION}"
-    puts "ascii=\#{#{const_name}.label("ruby")}"
-    puts "unicode=\#{#{const_name}.label("ルビー ruby")}"
-    puts "tags=\#{#{const_name}.join_tags(["ruby", "", "ルビー", nil, "native"])}"
-    begin
-      #{const_name}.label("   ")
-      puts "blank_error=missed"
-    rescue ArgumentError => e
-      puts "blank_error=\#{e.message}"
-    end
+    puts #{const_name}::Dsn.parse("https://key@example.com/errors/7").uri
+    puts "off=\#{#{const_name}.setup(dsn: "")} \#{#{const_name}.capture(RuntimeError.new("x"))} \#{#{const_name}.deliver}"
+    report = #{const_name}::Report.new("", "test", "/app/", false)
+    puts report.frames(["/app/a.rb:3:in 'A#b'", "/x/y.rb:4:in `z'"])
   RUBY
 end
 
@@ -338,6 +333,13 @@ else
     fail_verify("#{diff_msg}\nExpected:\n#{expected_out}\nActual:\n#{rbs_test_out}", options:)
   end
 end
+
+# Sending, against a fake server, on both runtimes.
+e2e_bin = File.join(ROOT, "build", "test", "e2e_client")
+run_cmd(["spinel", "--strict-require", "-I", "lib", "e2e/client.rb", "-o", e2e_bin], label: "spinel e2e client", stage: "compile", options:)
+e2e_out, = run_cmd(["ruby", "e2e/run.rb", e2e_bin], label: "end to end", stage: "behavior", options:)
+$behavior_checks << { "name" => "end-to-end", "status" => "pass", "detail" => e2e_out.strip }
+puts "PASS End to end: #{e2e_out.strip}"
 
 # 4. Isolated RubyGems build + install + Bundler.require & dual-order loading outside checkout
 installed_cruby_out = nil
