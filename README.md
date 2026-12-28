@@ -1,122 +1,74 @@
-# spin-out
+# SpinOut
 
-A minimal, dependency-free Ruby gem template that works on **CRuby** (via RubyGems and Bundler) and **Spinel** (via `spin` packages and native AOT compilation) from day one.
+Error reports for [Road](https://github.com/rubyspins/spin-road) apps, on CRuby and in native binaries
+compiled with [Spinel](https://github.com/matz/spinel). It sends unexpected errors to a server that
+speaks Sentry's protocol, which groups them and alerts you. No dependencies.
 
-Built on top of upstream Spinel's library workflow (`spin new mylib --lib`) with RubyGems packaging, dual-spelling `Bundler.require` support, single-initialization checks, and cross-runtime parity verification.
+`spin-out` is not [Spinoff](https://github.com/rubyspins/spin-off) (`spin-off`), the database gem.
 
-## Quick start
+```ruby
+# Gemfile: gem "spin-out"
+require "spin_out"
 
-### Option A: Create a sibling gem locally
+SpinOut.setup(dsn: ENV["SENTRY_DSN"], release: VERSION, root: __dir__)
 
-```sh
-./bin/new-gem spin-slug          # Ruby Spins family name
-# or any independent name:
-./bin/new-gem my-library
+class App < Road
+  error do |e|
+    SpinOut.capture(e, method: req.method, request_id: request_id)
+    html Views.oops
+  end
+end
+
+server = Road::Server.from_env(App.handler)
+server.every(5) { SpinOut.deliver }
+server.run
 ```
 
-`bin/new-gem` creates a clean sibling directory (`../spin-slug`) without touching this template checkout, copying `.git`, or inheriting credentials.
+`capture` only writes a file. `deliver` sends it from the process Road runs jobs in, so a slow or
+missing server never holds up a visitor. Without a DSN nothing happens.
 
-### Option B: GitHub "Use this template"
+Under Puma, call `SpinOut.start(every: 5)` after `setup` instead of `server.every`: it sends from a thread.
 
-After creating your repository from this template and cloning it locally, run the one-time in-place rename:
+## Jobs and streams
 
-```sh
-./bin/new-gem --in-place spin-slug
+Road's `error` block doesn't see errors in jobs, in `server.every` blocks, in a stream that has
+started, or in the `error` block itself. Wrap those. The error is raised again after it is reported:
+
+```ruby
+SpinOut.watch("welcome email", except: [SpinJobs::RetryLater]) { Mailer.welcome(job) }
 ```
 
-Then update the editable metadata in `spin-slug.gemspec`, `LICENSE`, and this `README.md`.
+## What is sent
 
-### Verify both runtimes
+The exception's class, its causes, the stack inside your app, the release, environment, method, route
+and request id. Never cookies, headers, parameters, bodies, the query string or the path.
 
-```sh
-./bin/verify
-```
+- **Messages** can hold personal data, so they stay out unless you pass `messages: true` to `setup`.
+- **Route:** pass the pattern, such as `route: "/posts/:id"`, never the path. Road will have it as
+  `req.route_pattern` in the release after 0.16.1.
+- **Files outside the app** are cut to their name.
 
-To emit a machine-readable compatibility report (including gem version, source digest, compiler repository and full revision, target, platform, adapter, entry points, commands, separated `compile`/`load`/`behavior`/`unsupported_or_skipped` stages, and outcome):
+## Options
 
-```sh
-./bin/verify --spinel-root /path/to/spinel --report build/compat-report.json
-./bin/compat-report check build/compat-report.json --compiler-repo ... --compiler-rev ...
-./bin/compat-report table build/compat-report.json
-```
+`setup` also takes `environment:` (`"production"`), `spool:` (`"tmp/reports"`) and `root:`, the app's
+directory. Give each app its own spool, on a disk that survives a deploy.
 
-`bin/verify` exits nonzero if any tool is missing, compilation fails, or CRuby and Spinel disagree:
+## Limits
 
-1. Checks version agreement across `spin.toml`, `lib/spin_out/version.rb`, and `spin-out.gemspec`.
-2. Runs `ruby -Ilib test/spin_out_test.rb` and `spin test` against the committed `test/spin_out_test.expected` snapshot (never silently regenerating snapshots).
-3. Validates `sig/` with `rbs -I sig validate` and builds the same test with Spinel seeded from it (`--rbs sig --strict-rbs`, C compiled with `-DSP_RBS_CHECK`), against the same snapshot.
-4. Builds and installs the `.gem` into an isolated `GEM_HOME`/`GEM_PATH`, runs `bundle install --local` with a plain `Gemfile` (`gem "spin-out"`, no `require:` override), asserts `Bundler.require` defines the exact constant and version, and checks both require orders execute initialization exactly once, and checks the installed gem ships `sig/spin_out.rbs`.
-5. Scaffolds an independent sibling Spinel app (`spin new consumer && spin add spin-out --path ...`), tests each literal `require` spelling via `spin run`, and compares stdout and exit status against the installed CRuby gem.
+- Five reports a minute of the same class, method and route in each process, and 100 waiting on disk.
+  The rest are dropped, and the next report says how many. `SpinOut.dropped` is the count until then.
+- A report is retried only when the server can't be reached or answers 429, and `Retry-After` is
+  obeyed. After an hour it is dropped.
 
-### Lint
+## Native builds
 
-`bin/lint` checks the code with the shared rules of [spin-lint](https://github.com/rubyspins/spin-lint), and `bin/lint -a` fixes what it safely can.
+A default Spinel build records only the line of your own `raise`. Errors raised by Ruby itself, such as
+`Integer("x")` or a method called on `nil`, have no line, so pass `route:`: those reports are grouped by
+it. Building with `-g` doesn't add the missing line, and reading its frames runs `addr2line` in the request.
 
-## Package layout (one implementation)
+Not supported: tracing, breadcrumbs, user details, and crashes of the process itself. Tested with a fake
+server that follows Sentry's documentation, not yet with Sentry or GlitchTip.
 
-| File | Responsibility |
-| --- | --- |
-| `lib/spin_out.rb` | Canonical `SpinOut` implementation |
-| `lib/spin_out/version.rb` | The version alone, so Bundler can read the gemspec before dependencies are installed |
-| `lib/spin-out.rb` | `require_relative "spin_out"` for plain `Bundler.require` |
-| `spin-out.rb` | `require_relative "lib/spin_out"` for `spin` package default `require "spin-out"` |
-| `spin_out.rb` | `require_relative "lib/spin_out"` for explicit native `require "spin_out"` |
-| `spin.toml` | Spinel package manifest (`[package]` name and version) |
-| `sig/spin_out.rbs` | Handwritten RBS signatures for the public API, shipped in the gem |
-| `spin-out.gemspec` | RubyGems package specification (works before first git commit) |
-| `test/spin_out_test.rb` | Pure Spinel-compilable parity test (CRuby-only tooling stays in `bin/verify`) |
+## Development
 
-For single-word gem names without hyphens (for example `mylib`), `bin/new-gem` omits the redundant hyphenated forwarding files automatically.
-
-## Type signatures (RBS)
-
-Every gem made from this template ships handwritten RBS signatures for its public API in `sig/spin_out.rbs` (`bin/new-gem` renames it with the gem). Editors and type checkers that read RBS pick them up from the installed gem, and `bin/verify` needs the `rbs` gem (`gem install rbs`) to validate them.
-
-Spinel can take them too, with `--rbs`. It trusts a signature and emits native code from it, so a wrong signature is a wrong native program. Build with `--strict-rbs`: it refuses a build where the code contradicts a signature or silently drops one, which a plain `--rbs` build ignores. `-DSP_RBS_CHECK` in the C flags also aborts when a value reaches a signed slot with another type at run time. `bin/verify` builds the parity test that way:
-
-```sh
-spinel --strict-require --rbs sig --strict-rbs --cc="cc -DSP_RBS_CHECK" -I lib test/spin_out_test.rb -o build/test/spin_out_test_rbs
-```
-
-Conventions, from the Ruby Spins gems that adopted RBS:
-
-- Write the signature from the code, and change both together. Keep the run-time checks in the code: a signed build still passes nil and values whose type is known only at run time.
-- In Spinel, `untyped` (and a union such as `:a | :b`) pins a slot to a boxed value. An interface (`_Database`) or a generic method (`[T]`) is left to Spinel's own inference. Describe a dependency without signatures by an interface of the methods you call.
-- Where `--strict-rbs` refuses a value that comes out of an untyped source (a database row, a header), convert it at the source (`.to_i`) when the value stays the same, or declare the slot `untyped`.
-- `spinel_rbs_extract sig` prints the seed each signature becomes.
-
-## Compatibility & tested revisions
-
-Report only verified combinations here. Distinguish upstream `matz/spinel` releases from fork builds.
-
-| Runtime | Revision / tag | OS & arch | Compiler | Verified checks |
-| --- | --- | --- | --- | --- |
-| CRuby | `4.0.10` (`a704b7cd95`) | macOS arm64 | — | Direct test, isolated gem install, `Bundler.require`, dual-order load |
-| Spinel (fork pin) | `2026.11.29+5440` (`2cee0d012074`) | macOS arm64 | Apple clang 17.0.0 | `spin test`, sibling `--path` and `--git` consumer apps |
-| Spinel (upstream release) | `2026.12.22.1` (`955e161b4b8b`) | Linux amd64, macOS arm64 | System `cc` | Configured in `.spinel-version` (verified in CI) |
-
-### Upstream Spinel references (pinned to `2026.12.22.1`)
-
-- [Library workflow (`docs/spin.md`)](https://github.com/matz/spinel/blob/955e161b4b8b7ddd0b366c81505caae6a6588631/docs/spin.md#starting-a-library)
-- [Limitations (`docs/limitations.md`)](https://github.com/matz/spinel/blob/955e161b4b8b7ddd0b366c81505caae6a6588631/docs/limitations.md)
-- [`require` resolution (`docs/require.md`)](https://github.com/matz/spinel/blob/955e161b4b8b7ddd0b366c81505caae6a6588631/docs/require.md)
-- [Upstream contribution guidance (`CONTRIBUTING.md`)](https://github.com/matz/spinel/blob/955e161b4b8b7ddd0b366c81505caae6a6588631/CONTRIBUTING.md)
-
-### Known gaps
-
-- `spin` resolves package root requires relative to the package root, while RubyGems/Bundler resolves from `lib/`. Keeping the thin root and `lib/` forwarding files bridges both worlds with one implementation.
-- Dynamic `require` expressions and runtime `$LOAD_PATH` mutations are unsupported under Spinel AOT (`--strict-require` / `spin build`); keep every `require` literal.
-- Publishing to `spin-index` stays manual.
-
-## Releasing
-
-Pushing a `vX.Y.Z` tag runs `.github/workflows/release.yml`: it pushes the gem to RubyGems and creates the GitHub release from `CHANGELOG.md`, so the two never drift.
-
-Before the first release:
-
-1. Add a [pending trusted publisher](https://rubygems.org/profile/oidc/pending_trusted_publishers) for the gem: this repository, workflow `release.yml`, no environment.
-2. Set the repository variable `RUBYGEMS_OWNER` to the account ID that page shows: `gh variable set RUBYGEMS_OWNER --body ID`. RubyGems refuses to create a gem without it.
-
-## License
-
-MIT — see [LICENSE](LICENSE).
+`bin/verify` (CRuby and Spinel) and `bin/lint`.
