@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 # Sends reports to a fake Sentry, on CRuby and natively.
 #
 #   ruby e2e/run.rb [NATIVE_CLIENT]     # bin/verify builds the client and runs both

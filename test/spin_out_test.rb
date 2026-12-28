@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 # Runs on CRuby and natively, and prints the same on both. Sending is in e2e/run.rb.
 require "spin_out"
 require "json"
