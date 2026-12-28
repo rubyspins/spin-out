@@ -4,7 +4,7 @@ Error reports for [Road](https://github.com/rubyspins/spin-road) apps, on CRuby 
 compiled with [Spinel](https://github.com/matz/spinel). It sends unexpected errors to a server that
 speaks Sentry's protocol, which groups them and alerts you. No dependencies.
 
-`spin-out` is not [Spinoff](https://github.com/rubyspins/spin-off) (`spin-off`), the database gem.
+`spin-out` is not [Spinoff](https://github.com/rubyspins/spinoff) (`spin-off`), the database gem.
 
 ```ruby
 # Gemfile: gem "spin-out"
