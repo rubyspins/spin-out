@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Needs Ruby 3.4 or later. Ruby 3.2 has reached the end of its life, and 3.3 does in March 2027.
+
 ## 0.1.0 (2026-12-28)
 
 - `SpinOut.setup`, `capture`, `watch`, `deliver`, `start` and `dropped`: error reports in Sentry's protocol, on CRuby and in native builds.
