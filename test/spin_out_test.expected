@@ -1,4 +1,4 @@
-version=0.1.0 init_count=1
+version=0.1.1 init_count=1
 https://sentry.example/api/42/envelope/
 https://example.com:8443/errors/api/7/envelope/
 key
@@ -16,7 +16,7 @@ off setup=false capture=false deliver=0
 {"filename":"road.rb","function":"Road#c","in_app":false,"lineno":9}
 {"filename":"lib/a.rb","function":"A#b","in_app":true,"lineno":3}
 50
-{"event_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","platform":"ruby","level":"error","environment":"test","sdk":{"name":"spin.ruby","version":"0.1.0"},"tags":{"method":"GET","request_id":"r?1"},"exception":{"values":[{"type":"RuntimeError","mechanism":{"type":"generic","handled":false}}]},"release":"app@1","extra":{"reports_dropped":3},"transaction":"/posts/:id","fingerprint":["RuntimeError","GET","/posts/:id"]}
+{"event_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","platform":"ruby","level":"error","environment":"test","sdk":{"name":"spin.ruby","version":"0.1.1"},"tags":{"method":"GET","request_id":"r?1"},"exception":{"values":[{"type":"RuntimeError","mechanism":{"type":"generic","handled":false}}]},"release":"app@1","extra":{"reports_dropped":3},"transaction":"/posts/:id","fingerprint":["RuntimeError","GET","/posts/:id"]}
 1000
 KeyError: first, ArgumentError: second
 allowed=5 dropped=9995
