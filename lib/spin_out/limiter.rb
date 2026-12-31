@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 module SpinOut
   # At most PER_MINUTE reports a minute of the same error, in each process.
   class Limiter

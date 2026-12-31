@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 require_relative "spin_out/version"
 require_relative "spin_out/dsn"
 require_relative "spin_out/report"
